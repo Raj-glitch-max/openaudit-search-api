@@ -247,7 +247,7 @@ LOG_REDACT_PII=true
 
 ## Execução local
 
-> Substitua pelos comandos reais do seu projeto (Node/Nest/Fastify/Express/Rust).
+> Stack do projeto NodeJS.
 
 ```bash
 # instalar
