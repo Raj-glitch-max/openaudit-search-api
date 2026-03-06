@@ -1,0 +1,30 @@
+version: '3.9'
+
+services:
+  search-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openaudit-search-api
+    ports:
+      - "3001:3001"
+    volumes:
+      # Mount entire data dir — do NOT include catalog files in image
+      - ./data:/app/data:ro
+    environment:
+      PORT: 3001
+      CATALOG_PATH: /app/data/catalog.sqlite
+      CATALOG_VERSION: "2026-02-28"
+      CACHE_ENABLED: "true"
+      CACHE_TTL_SECONDS: "120"
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_WINDOW_SECONDS: "60"
+      RATE_LIMIT_MAX_REQUESTS: "60"
+      LOG_LEVEL: "info"
+      LOG_REDACT_PII: "true"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

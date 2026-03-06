@@ -3,7 +3,7 @@
 API de busca do OpenAudit Brasil. Responsável por receber uma consulta textual, normalizar o termo e retornar uma **lista de possíveis entidades** (ex.: políticos) a partir de um **catálogo canônico**, com `confidence` e `explanation` para desambiguação humana.
 
 > **Importante:** esta API **não** executa cruzamento de fontes, não calcula indicadores e não produz conclusões.  
-> Ela apenas resolve “quem o usuário quis dizer” e devolve candidatos para seleção.
+> Ela apenas resolve "quem o usuário quis dizer" e devolve candidatos para seleção.
 
 ---
 
@@ -20,6 +20,7 @@ API de busca do OpenAudit Brasil. Responsável por receber uma consulta textual,
 - [Observabilidade](#observabilidade)
 - [Configuração](#configuração)
 - [Execução local](#execução-local)
+- [Execução com Docker](#execução-com-docker)
 - [Testes](#testes)
 - [Boas práticas para contribuição](#boas-práticas-para-contribuição)
 - [Licença](#licença)
@@ -29,7 +30,7 @@ API de busca do OpenAudit Brasil. Responsável por receber uma consulta textual,
 ## Objetivo
 
 - Fornecer uma API rápida e previsível para **busca por nome/termo** e retorno de **candidatos** (`entity_id`) com desambiguação.
-- Garantir que a fase de “resolver entidade” seja:
+- Garantir que a fase de "resolver entidade" seja:
   - **auditável** (versão do catálogo e explicação do match)
   - **conservadora** (sem auto-seleção)
   - **segura** (sem PII desnecessária; sem logs sensíveis)
@@ -52,7 +53,7 @@ API de busca do OpenAudit Brasil. Responsável por receber uma consulta textual,
 - Consultar múltiplas fontes públicas (conectores).
 - Transformar dados de outras bases.
 - Cruzar dados e identificar padrões/anomalias.
-- Qualquer linguagem acusatória, classificação moral ou “suspeição”.
+- Qualquer linguagem acusatória, classificação moral ou "suspeição".
 
 ---
 
@@ -79,7 +80,6 @@ API de busca do OpenAudit Brasil. Responsável por receber uma consulta textual,
   - [Como contribuir](https://github.com/OpenAudit-Brasil/About/blob/main/CONTRIBUTING.md) *(se existir)*
   - [Licença](https://github.com/OpenAudit-Brasil/About/blob/main/LICENSE) *(se existir)*
   - [Roadmap](https://github.com/OpenAudit-Brasil/About/blob/main/ROADMAP.md)
-
 
 - **Fontes de Dados**
   - [Dados](https://github.com/OpenAudit-Brasil/About/blob/main/DATA_SOURCES.md)
@@ -115,7 +115,7 @@ Retorna status simples para readiness/liveness.
 **200**
 ```json
 { "status": "ok" }
-````
+```
 
 ---
 
@@ -179,8 +179,8 @@ Retorna lista de candidatos para desambiguação humana.
 **Regras**
 
 * `confidence` deve ser numérico e interpretável (0–1 ou 0–100).
-* `explanation` deve listar sinais usados no match (sem “mágica”).
-* A API **nunca** deve “auto-selecionar” a entidade.
+* `explanation` deve listar sinais usados no match (sem "mágica").
+* A API **nunca** deve "auto-selecionar" a entidade.
 
 ---
 
@@ -265,6 +265,57 @@ npm run start
 
 ---
 
+## Execução com Docker
+
+### Pré-requisitos
+
+Crie a pasta `data/` na raiz do projeto e adicione os arquivos de catálogo:
+
+```
+data/
+├── catalog.sqlite        # ou catalog.duckdb
+└── catalog_meta.json
+```
+
+> ⚠️ Os arquivos de catálogo **não são incluídos na imagem Docker**.  
+> O container **não iniciará** se o diretório `data/` estiver vazio.
+
+### Subir com Docker Compose
+
+```bash
+docker compose up
+```
+
+A API estará disponível em: `http://localhost:3001`
+
+### Verificar se está rodando
+
+```bash
+curl http://localhost:3001/health
+# Esperado: { "status": "ok" }
+```
+
+### Configurar caminho do catálogo
+
+Edite a variável `CATALOG_PATH` no `docker-compose.yml` conforme o formato do seu catálogo:
+
+```yaml
+environment:
+  CATALOG_PATH: /app/data/catalog.duckdb  # ou catalog.sqlite
+```
+
+### Build manual da imagem
+
+```bash
+docker build -t openaudit-search-api .
+
+docker run -p 3001:3001 \
+  -v ./data:/app/data:ro \
+  openaudit-search-api
+```
+
+---
+
 ## Testes
 
 Cenários Cobertos:
@@ -284,7 +335,6 @@ npm test
 * Propostas relevantes devem abrir issue primeiro.
 * Não adicionar dados pessoais em exemplos, fixtures ou logs.
 * Qualquer mudança que altere o comportamento de match precisa:
-
   * atualizar explicação
   * adicionar testes de regressão
   * registrar decisão (quando aplicável)
@@ -295,5 +345,4 @@ npm test
 
 Consulte `LICENSE` na organização.
 
-  - [LICENSE](https://github.com/OpenAudit-Brasil/About/blob/main/LICENSE)
-
+- [LICENSE](https://github.com/OpenAudit-Brasil/About/blob/main/LICENSE)
